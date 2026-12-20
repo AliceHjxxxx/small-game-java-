@@ -161,19 +161,38 @@ class Game {
     this.soundSources = { eat: EAT_SOUND, explosion: EXPLOSION_SOUND };
     this.soundCooldowns = { eat: 70, explosion: 150 };
     this.lastPlayedAt = { eat: 0, explosion: 0 };
+    this.soundPools = {};
+    this.soundPoolIndex = {};
+    for (const [name, src] of Object.entries(this.soundSources)) {
+      const poolSize = name === "explosion" ? 2 : 3;
+      this.soundPools[name] = Array.from({ length: poolSize }, () => {
+        const audio = new Audio(src);
+        audio.preload = "auto";
+        audio.load();
+        return audio;
+      });
+      this.soundPoolIndex[name] = 0;
+    }
     this.gameOverMusic = new Audio(GAME_OVER_MUSIC);
     this.gameOverMusic.volume = MUSIC_VOLUMES.gameOver;
     this.gameOverMusic.preload = "auto";
+    this.gameOverMusic.load();
     this.gameOverMusicPlayed = false;
     this.startSound = new Audio(START_SOUND);
     this.startSound.volume = 0.45;
+    this.startSound.preload = "auto";
+    this.startSound.load();
     this.gameMusic = new Audio(GAME_MUSIC);
     this.gameMusic.loop = true;
     this.gameMusic.volume = MUSIC_VOLUMES.game;
+    this.gameMusic.preload = "auto";
+    this.gameMusic.load();
     this.gameMusicStarted = false;
     this.coverMusic = new Audio(COVER_MUSIC);
     this.coverMusic.loop = true;
     this.coverMusic.volume = MUSIC_VOLUMES.cover;
+    this.coverMusic.preload = "auto";
+    this.coverMusic.load();
     this.coverMusicStarted = false;
 
     this.hotdogs = Array.from({ length: HOTDOG_COUNT }, () => this.createHotdog());
@@ -330,8 +349,11 @@ class Game {
     if (now - this.lastPlayedAt[name] < this.soundCooldowns[name]) return;
     this.lastPlayedAt[name] = now;
 
-    const sound = new Audio(this.soundSources[name]);
+    const pool = this.soundPools[name];
+    const sound = pool[this.soundPoolIndex[name]];
+    this.soundPoolIndex[name] = (this.soundPoolIndex[name] + 1) % pool.length;
     sound.volume = volume;
+    if (sound.readyState > 0) sound.currentTime = 0;
     this.safePlay(sound);
   }
 
